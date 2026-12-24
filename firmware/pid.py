@@ -7,8 +7,12 @@ class PID:
 
     def update(self, setpoint, measured, dt):
         error = setpoint - measured
-        self.integral += error * dt
+        integral = self.integral + error * dt
         derivative = (error - self.prev_error) / dt
         self.prev_error = error
-        output = self.kp * error + self.ki * self.integral + self.kd * derivative
-        return max(self.out_min, min(self.out_max, output))
+        output = self.kp * error + self.ki * integral + self.kd * derivative
+        limited = max(self.out_min, min(self.out_max, output))
+        # anti-windup: jangan tambah integral saat keluaran mentok
+        if output == limited or error * output < 0:
+            self.integral = integral
+        return limited
